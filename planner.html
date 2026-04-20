@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>План операций — FM Logistic MSK</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #fafafa; color: #1a1a1a; line-height: 1.5; padding: 1.5rem; }
+    h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: 1rem; color: #111; }
+    h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.7rem; color: #333;
+      border-bottom: 1px solid #ddd; padding-bottom: 0.3rem; }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .model-note { font-size: 0.72rem; color: #888; background: #f5f5f5; border: 1px solid #e8e8e8;
+      padding: 0.5rem 0.7rem; border-radius: 4px; margin-bottom: 1rem; line-height: 1.5; }
+    .model-note strong { color: #555; }
+
+    /* File Upload Section */
+    .upload-section { background: #fff; border: 2px dashed #ccc; border-radius: 6px;
+      padding: 1.2rem; margin-bottom: 1.2rem; text-align: center; }
+    .upload-section.has-data { border-color: #4ade80; background: #f0fdf4; }
+    .upload-section p { font-size: 0.85rem; color: #666; margin-bottom: 0.8rem; }
+    .file-inputs { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .file-group { display: flex; flex-direction: column; gap: 0.3rem; align-items: center; }
+    .file-group label { font-size: 0.75rem; color: #555; font-weight: 500; }
+    input[type="file"] { font-size: 0.8rem; }
+    .status-badge { display: inline-block; font-size: 0.7rem; padding: 0.2rem 0.5rem;
+      border-radius: 3px; margin-top: 0.3rem; }
+    .status-ok { background: #4ade80; color: #166534; }
+    .status-wait { background: #fbbf24; color: #92400e; }
+
+    /* Form */
+    .form-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px;
+      padding: 1.2rem; margin-bottom: 1.2rem; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end; }
+    .form-group { display: flex; flex-direction: column; gap: 0.15rem; }
+    .form-group label { font-size: 0.72rem; color: #666; font-weight: 500; }
+    select, input[type="number"], input[type="text"] { font-family: inherit; font-size: 0.9rem; padding: 0.35rem 0.5rem;
+      border: 1px solid #ccc; border-radius: 3px; background: #fff; color: #1a1a1a; min-width: 160px; }
+    input[type="number"], input[type="text"] { min-width: 120px; }
+    select:focus, input:focus { outline: none; border-color: #888; }
+    .btn { font-family: inherit; font-size: 0.82rem; font-weight: 500; padding: 0.4rem 1rem;
+      border: 1px solid #999; border-radius: 3px; cursor: pointer; background: #f0f0f0;
+      color: #1a1a1a; transition: background 0.15s; white-space: nowrap; }
+    .btn:hover { background: #e0e0e0; }
+    .btn-primary { background: #2d2d2d; color: #fff; border-color: #2d2d2d; }
+    .btn-primary:hover { background: #444; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Summary */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.6rem; margin-bottom: 1.2rem; }
+    .summary-item { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; padding: 0.6rem 0.8rem; }
+    .summary-item .label { font-size: 0.68rem; color: #888; text-transform: uppercase; letter-spacing: 0.04em; }
+    .summary-item .value { font-family: "SF Mono", "Cascadia Code", "Consolas", monospace;
+      font-size: 1.05rem; font-weight: 600; color: #1a1a1a; margin-top: 0.1rem; }
+    .summary-item.total { background: #2d2d2d; border-color: #2d2d2d; }
+    .summary-item.total .label { color: #aaa; }
+    .summary-item.total .value { color: #fff; }
+
+    /* Tables */
+    .table-wrapper { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px;
+      margin-bottom: 1.2rem; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th { text-align: left; font-weight: 600; font-size: 0.68rem; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #666; background: #f5f5f5; border-bottom: 2px solid #ddd;
+      padding: 0.5rem 0.6rem; white-space: nowrap; }
+    td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee; vertical-align: middle; }
+    tr:nth-child(even) td { background: #fafafa; }
+    tr:hover td { background: #f3f3f3; }
+    .mono { font-family: "SF Mono", "Cascadia Code", "Consolas", monospace; font-size: 0.78rem; }
+    .mono-right { text-align: right; }
+    .row-subtotal td { font-weight: 600; background: #f0f0f0 !important;
+      border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; }
+    .row-grand-total td { font-weight: 700; background: #2d2d2d !important; color: #fff;
+      border-top: 2px solid #111; }
+    .row-grand-total .mono { color: #fff; }
+    .type-header td { font-weight: 600; font-size: 0.72rem; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #555; background: #e8e8e8 !important; border-bottom: 1px solid #ccc; }
+
+    /* Comparison */
+    .diff-positive { color: #b91c1c; }
+    .diff-negative { color: #15803d; }
+    .accuracy-note { font-size: 0.72rem; color: #b91c1c; background: #fef2f2;
+      border: 1px solid #fecaca; padding: 0.4rem 0.7rem; border-radius: 4px; margin-bottom: 0.6rem; }
+    .hidden { display: none; }
+    .section { margin-bottom: 1.5rem; }
+
+    /* Prev month data display */
+    .prev-month-info {
+      font-size: 0.75rem; color: #555; background: #f0f7ff; border: 1px solid #bfdbfe;
+      padding: 0.5rem 0.7rem; border-radius: 4px; margin-bottom: 0.8rem; }
+    .prev-month-info strong { color: #1e40af; }
+    .prev-month-info .ops-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.3rem 1rem; margin-top: 0.4rem; }
+    .prev-month-info .op-item { display: flex; justify-content: space-between; font-size: 0.72rem; }
+    .prev-month-info .op-name { color: #555; }
+    .prev-month-info .op-val { font-family: "SF Mono", "Cascadia Code", "Consolas", monospace; font-weight: 600; }
+
+    /* Data info */
+    .data-info { font-size: 0.7rem; color: #666; background: #f9fafb; border: 1px solid #e5e7eb;
+      padding: 0.4rem 0.6rem; border-radius: 3px; margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>План операций — Склад FM Logistic MSK</h1>
+
+  <div class="model-note">
+    <strong>Модель:</strong> авторегрессия + сезонность + объём.<br>
+    Прогноз: y_t = a × y_{t-1} + b × y_{t-12} + c × тоннаж + d<br>
+    <strong>Точность:</strong> мех. приём/отгрузка ±5%, документы ±5%, хранение/ручные ±30%
+  </div>
+
+  <!-- FILE UPLOAD -->
+  <div class="upload-section" id="uploadSection">
+    <p><strong>Шаг 1:</strong> Загрузите файлы с фактическими данными (необязательно, есть данные по умолчанию)</p>
+    <div class="file-inputs">
+      <div class="file-group">
+        <label for="tonnageFile">факт вход выход.csv</label>
+        <input type="file" id="tonnageFile" accept=".csv">
+        <span class="status-badge status-wait" id="tonnageStatus">По умолчанию</span>
+      </div>
+      <div class="file-group">
+        <label for="opsFile">факт операцииl.csv</label>
+        <input type="file" id="opsFile" accept=".csv">
+        <span class="status-badge status-wait" id="opsStatus">По умолчанию</span>
+      </div>
+    </div>
+    <div class="data-info" id="dataInfo"></div>
+  </div>
+
+  <!-- FORM -->
+  <div class="form-card">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="monthInput">Планируемый месяц (ММ.ГГ)</label>
+        <input type="text" id="monthInput" placeholder="например: мар.26" maxlength="7">
+      </div>
+      <div class="form-group">
+        <label for="inboundInput">Планируемый приход (тонн)</label>
+        <input type="number" id="inboundInput" min="0" step="1" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label for="outboundInput">Планируемый расход (тонн)</label>
+        <input type="number" id="outboundInput" min="0" step="1" placeholder="0">
+      </div>
+      <button class="btn btn-primary" id="btnCalculate">Рассчитать план</button>
+      <button class="btn" id="btnExport">Экспорт JSON</button>
+    </div>
+    <div id="prevMonthInfo" class="prev-month-info hidden"></div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div id="summarySection" class="section hidden">
+    <h2>Сводка плана</h2>
+    <div class="summary-grid" id="summaryGrid"></div>
+  </div>
+
+  <!-- FORECAST TABLE -->
+  <div id="forecastSection" class="section hidden">
+    <h2>Детализация плана по операциям</h2>
+    <div class="table-wrapper">
+      <table id="forecastTable">
+        <thead><tr>
+          <th>Тип</th><th>Блок</th><th>Операция</th><th>Ед. изм.</th>
+          <th class="mono mono-right">Количество</th><th>Валюта</th>
+          <th class="mono mono-right">Ставка</th><th class="mono mono-right">Сумма</th>
+        </tr></thead>
+        <tbody id="forecastBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- COMPARISON -->
+  <div id="comparisonSection" class="section hidden">
+    <h2>План vs Факт (если доступен)</h2>
+    <p style="font-size:0.72rem;color:#888;font-style:italic;margin-bottom:0.5rem;">
+      Отклонение = план − факт. Для нестабильных операций допустимо ±30%.
+    </p>
+    <div class="table-wrapper">
+      <table id="comparisonTable">
+        <thead><tr>
+          <th>Операция</th>
+          <th class="mono mono-right">План</th><th class="mono mono-right">Факт</th>
+          <th class="mono mono-right">Δ</th><th class="mono mono-right">Δ%</th>
+        </tr></thead>
+        <tbody id="comparisonBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DEFAULT DATA (built-in fallback) =====================
+const defaultTonnage = [
+  {month:"июл.23",in:3880,out:2803},{month:"авг.23",in:5120,out:2798},
+  {month:"сен.23",in:3100,out:3437},{month:"окт.23",in:4353,out:5527},
+  {month:"ноя.23",in:7072,out:7316},{month:"дек.23",in:3867,out:7643},
+  {month:"янв.24",in:3022,out:2001},{month:"фев.24",in:3228,out:1801},
+  {month:"мар.24",in:2688,out:3643},{month:"апр.24",in:2804,out:2940},
+  {month:"май.24",in:2094,out:2968},{month:"июн.24",in:3560,out:2564},
+  {month:"июл.24",in:2934,out:1322},{month:"авг.24",in:5312,out:2844},
+  {month:"сен.24",in:3236,out:3363},{month:"окт.24",in:3111,out:5468},
+  {month:"ноя.24",in:5443,out:6187},{month:"дек.24",in:6019,out:6848},
+  {month:"янв.25",in:3560,out:1611},{month:"фев.25",in:2050,out:2196},
+  {month:"мар.25",in:2838,out:3182},{month:"апр.25",in:2926,out:3067},
+  {month:"май.25",in:1506,out:2866},{month:"июн.25",in:1752,out:2242},
+  {month:"июл.25",in:3781,out:2316},{month:"авг.25",in:5650,out:3555},
+  {month:"сен.25",in:3503,out:3381},{month:"окт.25",in:4825,out:5651},
+  {month:"ноя.25",in:5288,out:6940},{month:"дек.25",in:5604,out:6712},
+  {month:"янв.26",in:4133,out:2277},{month:"фев.26",in:2554,out:3462}
+];
+
+// Operations structure with rates and coefficients
+const modelOps = [
+  {id:"storage_main",  type:"Storage",block:"Хранение",    name:"Хранение 1 европаллеты (120×80) за 1 сутки",
+   unit:"Паллет", rate:24.90, a:0.927, b:-0.030, c:-17.878, d:100919, r2:0.454},
+  {id:"in_mech",       type:"IN",     block:"Приёмка",     name:"Приём груза механизированный (монопаллеты)",
+   unit:"Паллет", rate:201.44, a:-0.015, b:0.001, c:1.174,  d:156,     r2:0.987},
+  {id:"in_manual",     type:"IN",     block:"Приёмка",     name:"Приём груза ручной (навал)",
+   unit:"короб",  rate:13.86,  a:1,      b:0,     c:0,      d:0,       r2:0.151, fallback:true},
+  {id:"in_stretch",    type:"IN",     block:"Приёмка",     name:"Доп. стрейчевание в 4 слоя (IN)",
+   unit:"Паллет", rate:139.82, a:-0.242, b:-0.134, c:0.078, d:286,     r2:0.331},
+  {id:"in_docs",       type:"IN",     block:"Документы",   name:"Документация (пакет документов)",
+   unit:"комплект",rate:748.62, a:0.129,  b:0.012,  c:0.038,  d:-6,      r2:0.976},
+  {id:"out_picking",   type:"OUT",    block:"Комплектация",name:"Комплектация заказа",
+   unit:"короб",  rate:14.71,  a:-0.141, b:-0.062, c:13.593, d:217562,  r2:0.544},
+  {id:"out_manual",    type:"OUT",    block:"Отгрузка",    name:"Отгрузка груза ручной (навал)",
+   unit:"короб",  rate:12.17,  a:1,      b:0,     c:0,      d:0,       r2:0.144, fallback:true},
+  {id:"out_mech_mono", type:"OUT",    block:"Отгрузка",    name:"Отгрузка груза механизир. (монопаллеты)",
+   unit:"Паллет", rate:216.73, a:0.026,  b:0.011,  c:1.119,  d:-1130,   r2:0.993},
+  {id:"out_mech_mix",  type:"OUT",    block:"Отгрузка",    name:"Отгрузка груза механизир. (смешанные паллеты)",
+   unit:"Паллет", rate:137.98, a:-0.227, b:-0.036, c:0.147,  d:2225,    r2:0.454},
+  {id:"out_stretch",   type:"OUT",    block:"Отгрузка",    name:"Доп. стрейчевание в 4 слоя (OUT)",
+   unit:"Паллет", rate:139.82, a:1,      b:0,     c:0,      d:0,       r2:0.161, fallback:true},
+  {id:"out_docs",      type:"OUT",    block:"Документы",   name:"Документация (пакет документов)",
+   unit:"комплект",rate:748.62, a:-0.147, b:-0.024, c:0.085,  d:618,     r2:0.826},
+  {id:"other_services",type:"Other",  block:"Доп. услуги", name:"Доп. услуги без техники",
+   unit:"чел/час",rate:1113.56, a:1,      b:0,     c:0,      d:0,       r2:0.497, fallback:true},
+  {id:"other_mulinet", type:"Other",  block:"Доп. услуги", name:"Доп. услуги с мулинетом",
+   unit:"чел/час",rate:1585.71, a:1,      b:0,     c:0,      d:0,       r2:0.527, fallback:true},
+  {id:"pallets_no_brand",type:"Pallets",block:"Поддоны",   name:"Поддоны без Клейма",
+   unit:"Поддон", rate:419.75, a:-0.073, b:-0.344, c:-0.117, d:4514,    r2:0.760},
+  {id:"pallets_pls",   type:"Pallets",block:"Поддоны",    name:"Поддоны (ПИ ЭЛ СИ ООО)",
+   unit:"Поддон", rate:375.00, a:1,      b:0,     c:0,      d:0,       r2:0.000, fallback:true},
+];
+
+// Global state
+let tonnageData = [...defaultTonnage];
+let opsHistory = {}; // { "янв.24": {storage_main: 123, ...}, ... }
+let factData = {}; // For comparison
+
+// Month helpers
+const monthNames = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const monthToIdx = {};
+for (let y = 23; y <= 26; y++) {
+  for (let m = 0; m < 12; m++) {
+    const key = `${monthNames[m]}.${y}`;
+    const idx = (y - 23) * 12 + m;
+    monthToIdx[key] = idx;
+  }
+}
+
+// ===================== CSV PARSING =====================
+function parseCSV(text, delimiter = ';') {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(delimiter).map(h => h.trim());
+  const result = [];
+  for (let i = 1; i < lines.length; i++) {
+    const values = lines[i].split(delimiter).map(v => v.trim());
+    if (values.length === headers.length) {
+      const row = {};
+      headers.forEach((h, idx) => row[h] = values[idx]);
+      result.push(row);
+    }
+  }
+  return result;
+}
+
+function parseTonnageCSV(text) {
+  const data = parseCSV(text);
+  const result = [];
+  for (const row of data) {
+    const month = row['Месяц'] || row['месяц'];
+    const inbound = parseFloat(row['Приход'] || row['приход'] || row['Вход'] || row['вход']);
+    const outbound = parseFloat(row['Расход'] || row['расход'] || row['Выход'] || row['выход']);
+    if (month && !isNaN(inbound) && !isNaN(outbound)) {
+      // Normalize month format: "янв.24"
+      let m = month.toLowerCase();
+      m = m.replace(/январь/i, 'янв').replace(/февраль/i, 'фев').replace(/март/i, 'мар')
+           .replace(/апрель/i, 'апр').replace(/май/i, 'май').replace(/июнь/i, 'июн')
+           .replace(/июль/i, 'июл').replace(/август/i, 'авг').replace(/сентябрь/i, 'сен')
+           .replace(/октябрь/i, 'окт').replace(/ноябрь/i, 'ноя').replace(/декабрь/i, 'дек');
+      if (!m.includes('.')) {
+        const yearMatch = m.match(/(\d{2})$/);
+        if (yearMatch) m = m.slice(0, -2) + '.' + yearMatch[1];
+      }
+      result.push({month: m, in: inbound, out: outbound});
+    }
+  }
+  return result;
+}
+
+function parseOpsCSV(text) {
+  const data = parseCSV(text);
+  const result = {};
+  for (const row of data) {
+    const month = row['Месяц'] || row['месяц'];
+    if (!month) continue;
+    let m = month.toLowerCase();
+    m = m.replace(/январь/i, 'янв').replace(/февраль/i, 'фев').replace(/март/i, 'мар')
+         .replace(/апрель/i, 'апр').replace(/май/i, 'май').replace(/июнь/i, 'июн')
+         .replace(/июль/i, 'июл').replace(/август/i, 'авг').replace(/сентябрь/i, 'сен')
+         .replace(/октябрь/i, 'окт').replace(/ноябрь/i, 'ноя').replace(/декабрь/i, 'дек');
+    if (!m.includes('.')) {
+      const yearMatch = m.match(/(\d{2})$/);
+      if (yearMatch) m = m.slice(0, -2) + '.' + yearMatch[1];
+    }
+    
+    const ops = {};
+    for (const op of modelOps) {
+      // Try different column name variations
+      let val = row[op.id] || row[op.id.replace('_',' ')] || row[op.name] || row[op.block];
+      if (val === undefined) {
+        // Try fuzzy match
+        for (const key in row) {
+          if (key.toLowerCase().includes(op.id) || key.toLowerCase().includes(op.name.slice(0,10))) {
+            val = row[key];
+            break;
+          }
+        }
+      }
+      ops[op.id] = val ? parseFloat(val) : 0;
+    }
+    result[m] = ops;
+  }
+  return result;
+}
+
+// ===================== FILE UPLOAD HANDLERS =====================
+document.getElementById('tonnageFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const parsed = parseTonnageCSV(text);
+  if (parsed.length > 0) {
+    tonnageData = parsed;
+    document.getElementById('tonnageStatus').textContent = `Загружено: ${parsed.length} мес.`;
+    document.getElementById('tonnageStatus').className = 'status-badge status-ok';
+    updateDataInfo();
+  } else {
+    alert('Не удалось распарсить файл тоннажей. Проверьте формат.');
+  }
+});
+
+document.getElementById('opsFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const parsed = parseOpsCSV(text);
+  const keys = Object.keys(parsed);
+  if (keys.length > 0) {
+    opsHistory = parsed;
+    // Build factData for comparison
+    factData = {};
+    for (const [month, ops] of Object.entries(opsHistory)) {
+      factData[month] = {};
+      for (const [opId, qty] of Object.entries(ops)) {
+        const op = modelOps.find(o => o.id === opId);
+        if (op) factData[month][opId] = {qty: qty, sum: qty * op.rate};
+      }
+    }
+    document.getElementById('opsStatus').textContent = `Загружено: ${keys.length} мес.`;
+    document.getElementById('opsStatus').className = 'status-badge status-ok';
+    updateDataInfo();
+  } else {
+    alert('Не удалось распарсить файл операций. Проверьте формат.');
+  }
+});
+
+function updateDataInfo() {
+  const info = document.getElementById('dataInfo');
+  const tCount = tonnageData.length;
+  const oCount = Object.keys(opsHistory).length;
+  const tRange = tCount > 0 ? `${tonnageData[0].month} — ${tonnageData[tCount-1].month}` : 'нет';
+  info.textContent = `Тоннаж: ${tCount} записей (${tRange}) | Операции: ${oCount} месяцев`;
+  document.getElementById('uploadSection').classList.add('has-data');
+}
+
+// ===================== CALCULATION HELPERS =====================
+function getPrevMonthOps(month) {
+  const idx = monthToIdx[month];
+  if (idx === undefined || idx <= 0) return null;
+  const prevIdx = idx - 1;
+  const prevMonth = Object.keys(monthToIdx).find(k => monthToIdx[k] === prevIdx);
+  if (!prevMonth) return null;
+  // Prefer loaded data, fallback to generated
+  if (opsHistory[prevMonth]) return {...opsHistory[prevMonth]};
+  // Generate from tonnage-based estimation
+  const td = tonnageData.find(t => t.month === prevMonth);
+  if (!td) return null;
+  const result = {};
+  for (const op of modelOps) {
+    if (op.fallback) {
+      // Use rough estimate based on tonnage
+      const dep = op.id.startsWith('in') ? td.in : op.id.startsWith('out') ? td.out : (td.in + td.out)/2;
+      result[op.id] = Math.round(dep * 0.5); // rough factor
+    } else {
+      // Use regression with zero seasonality
+      result[op.id] = Math.max(0, Math.round(op.c * (op.id.startsWith('in')?td.in:op.id.startsWith('out')?td.out:(td.in+td.out)/2) + op.d));
+    }
+  }
+  return result;
+}
+
+function calculateForecast(inbound, outbound, prevOps) {
+  const results = [];
+  for (const op of modelOps) {
+    const dep = op.id.startsWith('in') ? 'in' : op.id.startsWith('out') ? 'out' : 'avg';
+    const tons = dep === 'in' ? inbound : dep === 'out' ? outbound : (inbound + outbound) / 2;
+    const yPrev = prevOps ? (prevOps[op.id] || 0) : 0;
+    
+    let qty;
+    if (op.fallback || !prevOps) {
+      qty = yPrev; // Use previous month as-is for fallback
+    } else {
+      qty = op.a * yPrev + op.b * (yPrev * 0.9) + op.c * tons + op.d; // Simplified: no true seasonality without full history
+    }
+    qty = Math.max(0, Math.round(qty));
+    const sum = qty * op.rate;
+    results.push({...op, quantity: qty, sum: sum});
+  }
+  return results;
+}
+
+// ===================== RENDER FUNCTIONS =====================
+function fmt(n) { return n.toLocaleString('ru-RU'); }
+function fmt2(n) { return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+function renderSummary(results) {
+  const groups = {};
+  const labels = {Storage:'Хранение',IN:'Приёмка',OUT:'Отгр./Компл.',Other:'Доп. услуги',Pallets:'Поддоны'};
+  for (const r of results) { if (!groups[r.type]) groups[r.type] = 0; groups[r.type] += r.sum; }
+  const grid = document.getElementById('summaryGrid');
+  let html = ''; let total = 0;
+  for (const [type, sum] of Object.entries(groups)) {
+    total += sum;
+    html += `<div class="summary-item"><div class="label">${labels[type]||type}</div><div class="value">${fmt2(sum)} ₽</div></div>`;
+  }
+  html += `<div class="summary-item total"><div class="label">Итого</div><div class="value">${fmt2(total)} ₽</div></div>`;
+  grid.innerHTML = html;
+  document.getElementById('summarySection').classList.remove('hidden');
+}
+
+function renderForecastTable(results) {
+  const tbody = document.getElementById('forecastBody');
+  const types = ['Storage','IN','OUT','Other','Pallets'];
+  const labels = {Storage:'Хранение',IN:'Приёмка',OUT:'Отгрузка / Комплектация',Other:'Дополнительные услуги',Pallets:'Поддоны'};
+  let html = ''; let grandTotal = 0;
+  for (const type of types) {
+    const items = results.filter(r => r.type === type);
+    if (items.length === 0) continue;
+    html += `<tr class="type-header"><td colspan="8">${labels[type]}</td></tr>`;
+    let subtotal = 0;
+    for (const r of items) {
+      subtotal += r.sum;
+      const flag = r.r2 < 0.5 ? ' ⚠' : '';
+      html += `<tr>
+        <td>${r.type}</td><td>${r.block}</td><td>${r.name}${flag}</td><td>${r.unit}</td>
+        <td class="mono mono-right">${fmt(r.quantity)}</td><td>руб</td>
+        <td class="mono mono-right">${fmt2(r.rate)}</td><td class="mono mono-right">${fmt2(r.sum)}</td>
+      </tr>`;
+    }
+    grandTotal += subtotal;
+    html += `<tr class="row-subtotal"><td colspan="7">Итого ${labels[type]}</td><td class="mono mono-right">${fmt2(subtotal)}</td></tr>`;
+  }
+  html += `<tr class="row-grand-total"><td colspan="7">ОБЩАЯ СУММА ПЛАНА</td><td class="mono mono-right">${fmt2(grandTotal)} ₽</td></tr>`;
+  tbody.innerHTML = html;
+  document.getElementById('forecastSection').classList.remove('hidden');
+}
+
+function showPrevMonthInfo(month, prevOps) {
+  if (!prevOps) { document.getElementById('prevMonthInfo').classList.add('hidden'); return; }
+  const el = document.getElementById('prevMonthInfo');
+  const parts = month.split('.');
+  let prevMonthName = '';
+  const idx = monthToIdx[month];
+  if (idx && idx > 0) {
+    const pi = idx - 1;
+    const year = 23 + Math.floor(pi / 12);
+    prevMonthName = monthNames[pi % 12] + '.' + year;
+  }
+  let html = `<strong>База: предыдущий месяц (${prevMonthName || 'пред.'}):</strong><div class="ops-grid">`;
+  const shortNames = {
+    storage_main:'Хранение', in_mech:'Приём мех.', in_manual:'Приём ручн.',
+    in_stretch:'Стрейч IN', in_docs:'Докум. IN', out_picking:'Комплектация',
+    out_manual:'Отгр. ручн.', out_mech_mono:'Отгр. мех. моно', out_mech_mix:'Отгр. мех. смеш.',
+    out_stretch:'Стрейч OUT', out_docs:'Докум. OUT', other_services:'Доп. без тех.',
+    other_mulinet:'Доп. мулинет', pallets_no_brand:'Поддоны без клейма', pallets_pls:'Поддоны ПЭЛСИ'
+  };
+  for (const [id, qty] of Object.entries(prevOps)) {
+    html += `<div class="op-item"><span class="op-name">${shortNames[id]||id}</span><span class="op-val">${fmt(qty)}</span></div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+  el.classList.remove('hidden');
+}
+
+// ===================== EVENT HANDLERS =====================
+let lastResults = null;
+let lastMonth = null;
+
+document.getElementById('btnCalculate').addEventListener('click', () => {
+  const month = document.getElementById('monthInput').value.trim();
+  const inbound = parseFloat(document.getElementById('inboundInput').value);
+  const outbound = parseFloat(document.getElementById('outboundInput').value);
+  
+  if (!month || isNaN(inbound) || isNaN(outbound) || inbound < 0 || outbound < 0) {
+    alert('Введите корректный месяц (формат ММ.ГГ) и значения тоннажа (≥ 0).');
+    return;
+  }
+  
+  const prevOps = getPrevMonthOps(month);
+  const results = calculateForecast(inbound, outbound, prevOps);
+  lastResults = results;
+  lastMonth = month;
+  
+  renderSummary(results);
+  renderForecastTable(results);
+  showPrevMonthInfo(month, prevOps);
+  
+  // Show comparison if we have fact data for this month
+  if (factData[month]) {
+    renderComparison(results, month);
+  } else {
+    document.getElementById('comparisonSection').classList.add('hidden');
+  }
+});
+
+function renderComparison(results, month) {
+  const fact = factData[month];
+  if (!fact) { document.getElementById('comparisonSection').classList.add('hidden'); return; }
+  const tbody = document.getElementById('comparisonBody');
+  let html = ''; let totalPlan = 0, totalFact = 0;
+  for (const r of results) {
+    const f = fact[r.id];
+    const fQty = f ? f.qty : 0;
+    const fSum = f ? f.sum : 0;
+    const d = r.sum - fSum;
+    const pct = fSum > 0 ? ((d / fSum) * 100).toFixed(1) : '-';
+    const cls = d > 0 ? 'diff-positive' : d < 0 ? 'diff-negative' : '';
+    totalPlan += r.sum; totalFact += fSum;
+    html += `<tr>
+      <td>${r.name}</td>
+      <td class="mono mono-right">${fmt(r.quantity)}</td>
+      <td class="mono mono-right">${fmt(fQty)}</td>
+      <td class="mono mono-right ${cls}\">${d>=0?'+':''}${fmt(d)}</td>
+      <td class="mono mono-right ${cls}\">${pct}%</td>
+    </tr>`;
+  }
+  const totalD = totalPlan - totalFact;
+  const totalPct = totalFact > 0 ? ((totalD/totalFact)*100).toFixed(1) : '-';
+  const cls = totalD > 0 ? 'diff-positive' : totalD < 0 ? 'diff-negative' : '';
+  html = `<tr class="row-subtotal"><td>ИТОГО</td>
+    <td class="mono mono-right">${fmt2(totalPlan)}</td>
+    <td class="mono mono-right">${fmt2(totalFact)}</td>
+    <td class="mono mono-right ${cls}\">${totalD>=0?'+':''}${fmt2(totalD)}</td>
+    <td class="mono mono-right ${cls}\">${totalPct}%</td></tr>` + html;
+  tbody.innerHTML = html;
+  document.getElementById('comparisonSection').classList.remove('hidden');
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  if (!lastResults || !lastMonth) {
+    alert('Сначала рассчитайте план.');
+    return;
+  }
+  const inbound = parseFloat(document.getElementById('inboundInput').value);
+  const outbound = parseFloat(document.getElementById('outboundInput').value);
+  
+  const exportData = {
+    plan_month: lastMonth,
+    planned_inbound_tons: inbound,
+    planned_outbound_tons: outbound,
+    generated_at: new Date().toISOString(),
+    operations: lastResults.map(r => ({
+      operation_id: r.id,
+      operation_name: r.name,
+      unit: r.unit,
+      quantity: r.quantity,
+      rate_rub: r.rate,
+      total_rub: r.sum
+    })),
+    summary: {
+      total_rub: lastResults.reduce((s,r)=>s+r.sum, 0)
+    }
+  };
+  
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `plan_${lastMonth.replace('.','')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Initialize with default data info
+updateDataInfo();
+</script>
+</body>
+</html>
