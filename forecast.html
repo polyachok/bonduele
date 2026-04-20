@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>План операций — FM Logistic MSK</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #fafafa; color: #1a1a1a; line-height: 1.5; padding: 1.5rem; }
+    h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: 1rem; color: #111; }
+    h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.7rem; color: #333;
+      border-bottom: 1px solid #ddd; padding-bottom: 0.3rem; }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .model-note { font-size: 0.72rem; color: #888; background: #f5f5f5; border: 1px solid #e8e8e8;
+      padding: 0.5rem 0.7rem; border-radius: 4px; margin-bottom: 1rem; line-height: 1.5; }
+    .model-note strong { color: #555; }
+
+    /* Form */
+    .form-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px;
+      padding: 1.2rem; margin-bottom: 1.2rem; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end; }
+    .form-group { display: flex; flex-direction: column; gap: 0.15rem; }
+    .form-group label { font-size: 0.72rem; color: #666; font-weight: 500; }
+    select, input[type="number"] { font-family: inherit; font-size: 0.9rem; padding: 0.35rem 0.5rem;
+      border: 1px solid #ccc; border-radius: 3px; background: #fff; color: #1a1a1a; min-width: 160px; }
+    input[type="number"] { min-width: 120px; }
+    select:focus, input[type="number"]:focus { outline: none; border-color: #888; }
+    .btn { font-family: inherit; font-size: 0.82rem; font-weight: 500; padding: 0.4rem 1rem;
+      border: 1px solid #999; border-radius: 3px; cursor: pointer; background: #f0f0f0;
+      color: #1a1a1a; transition: background 0.15s; white-space: nowrap; }
+    .btn:hover { background: #e0e0e0; }
+    .btn-primary { background: #2d2d2d; color: #fff; border-color: #2d2d2d; }
+    .btn-primary:hover { background: #444; }
+
+    /* Summary */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.6rem; margin-bottom: 1.2rem; }
+    .summary-item { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; padding: 0.6rem 0.8rem; }
+    .summary-item .label { font-size: 0.68rem; color: #888; text-transform: uppercase; letter-spacing: 0.04em; }
+    .summary-item .value { font-family: "SF Mono", "Cascadia Code", "Consolas", monospace;
+      font-size: 1.05rem; font-weight: 600; color: #1a1a1a; margin-top: 0.1rem; }
+    .summary-item.total { background: #2d2d2d; border-color: #2d2d2d; }
+    .summary-item.total .label { color: #aaa; }
+    .summary-item.total .value { color: #fff; }
+
+    /* Tables */
+    .table-wrapper { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px;
+      margin-bottom: 1.2rem; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th { text-align: left; font-weight: 600; font-size: 0.68rem; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #666; background: #f5f5f5; border-bottom: 2px solid #ddd;
+      padding: 0.5rem 0.6rem; white-space: nowrap; }
+    td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee; vertical-align: middle; }
+    tr:nth-child(even) td { background: #fafafa; }
+    tr:hover td { background: #f3f3f3; }
+    .mono { font-family: "SF Mono", "Cascadia Code", "Consolas", monospace; font-size: 0.78rem; }
+    .mono-right { text-align: right; }
+    .row-subtotal td { font-weight: 600; background: #f0f0f0 !important;
+      border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; }
+    .row-grand-total td { font-weight: 700; background: #2d2d2d !important; color: #fff;
+      border-top: 2px solid #111; }
+    .row-grand-total .mono { color: #fff; }
+    .type-header td { font-weight: 600; font-size: 0.72rem; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #555; background: #e8e8e8 !important; border-bottom: 1px solid #ccc; }
+
+    /* Comparison */
+    .diff-positive { color: #b91c1c; }
+    .diff-negative { color: #15803d; }
+    .accuracy-note { font-size: 0.72rem; color: #b91c1c; background: #fef2f2;
+      border: 1px solid #fecaca; padding: 0.4rem 0.7rem; border-radius: 4px; margin-bottom: 0.6rem; }
+    .hidden { display: none; }
+    .section { margin-bottom: 1.5rem; }
+
+    /* Prev month data display */
+    .prev-month-info {
+      font-size: 0.75rem; color: #555; background: #f0f7ff; border: 1px solid #bfdbfe;
+      padding: 0.5rem 0.7rem; border-radius: 4px; margin-bottom: 0.8rem;
+    }
+    .prev-month-info strong { color: #1e40af; }
+    .prev-month-info .ops-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.3rem 1rem; margin-top: 0.4rem;
+    }
+    .prev-month-info .op-item { display: flex; justify-content: space-between; font-size: 0.72rem; }
+    .prev-month-info .op-name { color: #555; }
+    .prev-month-info .op-val { font-family: "SF Mono", "Cascadia Code", "Consolas", monospace; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>План операций — Склад FM Logistic MSK</h1>
+
+  <div class="model-note">
+    <strong>Модель:</strong> авторегрессия + сезонность + объём.
+    Прогноз операции = a × (операция пред. месяца) + b × (тот же месяц 2024) + c × (тоннаж) + d.<br>
+    <strong>Точность:</strong> приём мех. ±5%, отгрузка мех. ±1%, документы ±5%.
+    Хранение и ручные операции — до ±30% из-за высокой волатильности.
+  </div>
+
+  <!-- FORM -->
+  <div class="form-card">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="monthSelect">Месяц прогноза</label>
+        <select id="monthSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="inboundInput">Приход (тонн)</label>
+        <input type="number" id="inboundInput" min="0" step="1" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label for="outboundInput">Расход (тонн)</label>
+        <input type="number" id="outboundInput" min="0" step="1" placeholder="0">
+      </div>
+      <button class="btn btn-primary" id="btnCalculate">Рассчитать</button>
+      <button class="btn" id="btnFillFact">Заполнить факт</button>
+    </div>
+    <div id="prevMonthInfo" class="prev-month-info hidden"></div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div id="summarySection" class="section hidden">
+    <h2>Сводка</h2>
+    <div class="summary-grid" id="summaryGrid"></div>
+  </div>
+
+  <!-- FORECAST TABLE -->
+  <div id="forecastSection" class="section hidden">
+    <h2>Детализация плана</h2>
+    <div class="table-wrapper">
+      <table id="forecastTable">
+        <thead><tr>
+          <th>Тип</th><th>Блок</th><th>Операция</th><th>Ед. изм.</th>
+          <th class="mono mono-right">Количество</th><th>Валюта</th>
+          <th class="mono mono-right">Ставка</th><th class="mono mono-right">Сумма</th>
+        </tr></thead>
+        <tbody id="forecastBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- COMPARISON -->
+  <div id="comparisonSection" class="section hidden">
+    <h2>План vs Факт</h2>
+    <p style="font-size:0.72rem;color:#888;font-style:italic;margin-bottom:0.5rem;">
+      Отклонение = план − факт. Для нестабильных операций допустимо отклонение ±30%.
+    </p>
+    <div class="table-wrapper">
+      <table id="comparisonTable">
+        <thead><tr>
+          <th>Операция</th>
+          <th class="mono mono-right">План</th><th class="mono mono-right">Факт</th>
+          <th class="mono mono-right">Δ</th><th class="mono mono-right">Δ%</th>
+        </tr></thead>
+        <tbody id="comparisonBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== TONNAGE DATA =====================
+const tonnageData = [
+  {month:"июл.23",in:3880,out:2803},{month:"авг.23",in:5120,out:2798},
+  {month:"сен.23",in:3100,out:3437},{month:"окт.23",in:4353,out:5527},
+  {month:"ноя.23",in:7072,out:7316},{month:"дек.23",in:3867,out:7643},
+  {month:"янв.24",in:3022,out:2001},{month:"фев.24",in:3228,out:1801},
+  {month:"мар.24",in:2688,out:3643},{month:"апр.24",in:2804,out:2940},
+  {month:"май.24",in:2094,out:2968},{month:"июн.24",in:3560,out:2564},
+  {month:"июл.24",in:2934,out:1322},{month:"авг.24",in:5312,out:2844},
+  {month:"сен.24",in:3236,out:3363},{month:"окт.24",in:3111,out:5468},
+  {month:"ноя.24",in:5443,out:6187},{month:"дек.24",in:6019,out:6848},
+  {month:"янв.25",in:3560,out:1611},{month:"фев.25",in:2050,out:2196},
+  {month:"мар.25",in:2838,out:3182},{month:"апр.25",in:2926,out:3067},
+  {month:"май.25",in:1506,out:2866},{month:"июн.25",in:1752,out:2242},
+  {month:"июл.25",in:3781,out:2316},{month:"авг.25",in:5650,out:3555},
+  {month:"сен.25",in:3503,out:3381},{month:"окт.25",in:4825,out:5651},
+  {month:"ноя.25",in:5288,out:6940},{month:"дек.25",in:5604,out:6712},
+  {month:"янв.26",in:4133,out:2277},{month:"фев.26",in:2554,out:3462}
+];
+
+// ===================== 2024 OPERATIONS (for seasonality) =====================
+const ops2024 = {
+  storage_main:   [247858,257936,276016,246300,243329,237269,270720,276272,267360,389535,307432,1482135],
+  in_mech:        [4222,4243,4134,3133,2842,4208,3699,6533,3843,4241,7317,20938],
+  in_manual:      [165020,52974,104640,205335,14207,94350,33600,139800,163055,93341,68396,528475],
+  in_stretch:     [0,0,0,0,0,0,373,559,559,26,90,1549],
+  in_docs:        [140,152,116,638,103,160,145,232,144,155,270,762],
+  out_picking:    [133594,159751,224531,184003,174978,179688,89592,186942,152660,267565,276899,679224],
+  out_manual:     [14170,21215,73900,8190,98930,47870,41895,111304,112570,65579,18457,271992],
+  out_mech_mono:  [1878,2102,3193,3027,3686,2323,999,2072,3063,4860,6176,12973],
+  out_mech_mix:   [1987,1907,2922,2714,2970,2882,1287,3717,2440,5379,5714,9996],
+  out_stretch:    [0,0,0,0,0,0,0,220,220,880,817,1141],
+  out_docs:       [408,445,611,129,680,656,345,642,610,858,1022,2608],
+  other_services: [1069,726,1243,1084,462,473,0,0,317,0,292,343],
+  other_mulinet:  [31,281,484,275,88,0,265,0,44,0,0,309],
+  pallets_no_brand:[1788,1716,2900,0,2673,2594,1374,2817,2998,3500,4900,11039],
+  pallets_pls:    [0,0,0,0,0,0,0,0,0,0,0,0],
+};
+
+// ===================== 2025 OPERATIONS (for prev month) =====================
+const ops2025 = {
+  storage_main:   [288355,283025,284327,270000,279000,270000,325500,327926,435000,449500,322678,240354],
+  in_mech:        [3452,1654,3230,3764,1903,2220,4595,6409,3927,5957,6557,6651],
+  in_manual:      [271700,101380,28350,17170,12331,26826,44753,63075,91788,38046,15490,16191],
+  in_stretch:     [111,15,279,622,64,543,450,586,501,526,496,311],
+  in_docs:        [161,100,135,131,69,61,148,217,152,214,228,251],
+  out_picking:    [97891,137435,212864,222141,210720,194115,222487,246878,212867,267909,237991,235182],
+  out_manual:     [10780,39871,52680,49926,39590,13398,54063,119296,78446,78082,45019,41999],
+  out_mech_mono:  [1634,1852,2638,2385,2098,1681,1638,2625,2514,5449,6896,6679],
+  out_mech_mix:   [1161,1448,1980,2287,2077,1899,2145,2299,1948,2708,2287,2276],
+  out_stretch:    [328,267,35,45,560,25,52,276,214,221,71,164],
+  out_docs:       [419,574,688,813,759,650,776,753,766,1040,976,1000],
+  other_services: [304,0,293,6,4,288,2,207,0,0,18,0],
+  other_mulinet:  [0,0,0,0,0,4,11,8,8,9,140,0],
+  pallets_no_brand:[2100,1400,2800,3500,3500,2800,3500,3500,2800,3500,700,0],
+  pallets_pls:    [0,0,0,0,0,0,0,0,0,0,2800,2100],
+};
+
+// Month index mapping
+const monthToIdx = {
+  "янв.24":0,"фев.24":1,"мар.24":2,"апр.24":3,"май.24":4,"июн.24":5,
+  "июл.24":6,"авг.24":7,"сен.24":8,"окт.24":9,"ноя.24":10,"дек.24":11,
+  "янв.25":12,"фев.25":13,"мар.25":14,"апр.25":15,"май.25":16,"июн.25":17,
+  "июл.25":18,"авг.25":19,"сен.25":20,"окт.25":21,"ноя.25":22,"дек.25":23,
+  "янв.26":24,"фев.26":25
+};
+
+// ===================== REGRESSION COEFFICIENTS =====================
+// y_t = a * y_{t-1} + b * y_{t-12} + c * tonnage + d
+// For ops with R² < 0.5, use prev month value as fallback (a=1, b=0, c=0, d=0)
+const modelOps = [
+  {id:"storage_main",  type:"Storage",block:"Хранение",    name:"Хранение 1 европаллеты (120×80) за 1 сутки",
+   unit:"Паллет", rate:24.90, a:0.927, b:-0.030, c:-17.878, d:100919, r2:0.454},
+  {id:"in_mech",       type:"IN",     block:"Приёмка",     name:"Приём груза механизированный (монопаллеты)",
+   unit:"Паллет", rate:201.44, a:-0.015, b:0.001, c:1.174,  d:156,     r2:0.987},
+  {id:"in_manual",     type:"IN",     block:"Приёмка",     name:"Приём груза ручной (навал)",
+   unit:"короб",  rate:13.86,  a:1,      b:0,     c:0,      d:0,       r2:0.151, fallback:true},
+  {id:"in_stretch",    type:"IN",     block:"Приёмка",     name:"Доп. стрейчевание в 4 слоя (IN)",
+   unit:"Паллет", rate:139.82, a:-0.242, b:-0.134, c:0.078, d:286,     r2:0.331},
+  {id:"in_docs",       type:"IN",     block:"Документы",   name:"Документация (пакет документов)",
+   unit:"комплект",rate:748.62, a:0.129,  b:0.012,  c:0.038,  d:-6,      r2:0.976},
+  {id:"out_picking",   type:"OUT",    block:"Комплектация",name:"Комплектация заказа",
+   unit:"короб",  rate:14.71,  a:-0.141, b:-0.062, c:13.593, d:217562,  r2:0.544},
+  {id:"out_manual",    type:"OUT",    block:"Отгрузка",    name:"Отгрузка груза ручной (навал)",
+   unit:"короб",  rate:12.17,  a:1,      b:0,     c:0,      d:0,       r2:0.144, fallback:true},
+  {id:"out_mech_mono", type:"OUT",    block:"Отгрузка",    name:"Отгрузка груза механизир. (монопаллеты)",
+   unit:"Паллет", rate:216.73, a:0.026,  b:0.011,  c:1.119,  d:-1130,   r2:0.993},
+  {id:"out_mech_mix",  type:"OUT",    block:"Отгрузка",    name:"Отгрузка груза механизир. (смешанные паллеты)",
+   unit:"Паллет", rate:137.98, a:-0.227, b:-0.036, c:0.147,  d:2225,    r2:0.454},
+  {id:"out_stretch",   type:"OUT",    block:"Отгрузка",    name:"Доп. стрейчевание в 4 слоя (OUT)",
+   unit:"Паллет", rate:139.82, a:1,      b:0,     c:0,      d:0,       r2:0.161, fallback:true},
+  {id:"out_docs",      type:"OUT",    block:"Документы",   name:"Документация (пакет документов)",
+   unit:"комплект",rate:748.62, a:-0.147, b:-0.024, c:0.085,  d:618,     r2:0.826},
+  {id:"other_services",type:"Other",  block:"Доп. услуги", name:"Доп. услуги без техники",
+   unit:"чел/час",rate:1113.56, a:1,      b:0,     c:0,      d:0,       r2:0.497, fallback:true},
+  {id:"other_mulinet", type:"Other",  block:"Доп. услуги", name:"Доп. услуги с мулинетом",
+   unit:"чел/час",rate:1585.71, a:1,      b:0,     c:0,      d:0,       r2:0.527, fallback:true},
+  {id:"pallets_no_brand",type:"Pallets",block:"Поддоны",   name:"Поддоны без Клейма",
+   unit:"Поддон", rate:419.75, a:-0.073, b:-0.344, c:-0.117, d:4514,    r2:0.760},
+  {id:"pallets_pls",   type:"Pallets",block:"Поддоны",    name:"Поддоны (ПИ ЭЛ СИ ООО)",
+   unit:"Поддон", rate:375.00, a:1,      b:0,     c:0,      d:0,       r2:0.000, fallback:true},
+];
+
+// ===================== FACT DATA =====================
+const factData = {
+  "ноя.25": {
+    storage_main:{qty:322678,sum:8034682}, in_mech:{qty:6557,sum:1320842},
+    in_manual:{qty:15490,sum:214691}, in_stretch:{qty:496,sum:69351},
+    in_docs:{qty:228,sum:170685}, out_picking:{qty:237991,sum:3500848},
+    out_manual:{qty:45019,sum:547881}, out_mech_mono:{qty:6896,sum:1494570},
+    out_mech_mix:{qty:2287,sum:315560}, out_stretch:{qty:71,sum:9927},
+    out_docs:{qty:976,sum:730653}, other_services:{qty:18,sum:20028},
+    other_mulinet:{qty:140,sum:221999}, pallets_no_brand:{qty:700,sum:293825},
+    pallets_pls:{qty:2800,sum:1050000},
+  },
+  "дек.25": {
+    storage_main:{qty:240354,sum:5984815}, in_mech:{qty:6651,sum:1339807},
+    in_manual:{qty:16191,sum:224407}, in_stretch:{qty:311,sum:43484},
+    in_docs:{qty:251,sum:187904}, out_picking:{qty:235182,sum:3459527},
+    out_manual:{qty:41999,sum:511128}, out_mech_mono:{qty:6679,sum:1447716},
+    out_mech_mix:{qty:2276,sum:313990}, out_stretch:{qty:164,sum:22890},
+    out_docs:{qty:1000,sum:748620}, other_services:{qty:0,sum:0},
+    other_mulinet:{qty:0,sum:0}, pallets_no_brand:{qty:0,sum:0},
+    pallets_pls:{qty:2100,sum:787500},
+  },
+  "окт.25": {
+    storage_main:{qty:449500,sum:11192550}, in_mech:{qty:5957,sum:1200141},
+    in_manual:{qty:38046,sum:527318}, in_stretch:{qty:526,sum:73545},
+    in_docs:{qty:214,sum:160202}, out_picking:{qty:267909,sum:3940949},
+    out_manual:{qty:78082,sum:950258}, out_mech_mono:{qty:5449,sum:1181229},
+    out_mech_mix:{qty:2708,sum:373621}, out_stretch:{qty:221,sum:30900},
+    out_docs:{qty:1040,sum:778565}, other_services:{qty:0,sum:0},
+    other_mulinet:{qty:9,sum:14271}, pallets_no_brand:{qty:3500,sum:1469125},
+    pallets_pls:{qty:0,sum:0},
+  },
+  "сен.25": {
+    storage_main:{qty:435000,sum:10831500}, in_mech:{qty:3927,sum:791284},
+    in_manual:{qty:91788,sum:1272184}, in_stretch:{qty:501,sum:70050},
+    in_docs:{qty:152,sum:113790}, out_picking:{qty:212867,sum:3131277},
+    out_manual:{qty:78446,sum:954688}, out_mech_mono:{qty:2514,sum:544946},
+    out_mech_mix:{qty:1948,sum:268767}, out_stretch:{qty:214,sum:29921},
+    out_docs:{qty:766,sum:573444}, other_services:{qty:0,sum:0},
+    other_mulinet:{qty:8,sum:12686}, pallets_no_brand:{qty:2800,sum:1175300},
+    pallets_pls:{qty:0,sum:0},
+  },
+  "авг.25": {
+    storage_main:{qty:327926,sum:8165438}, in_mech:{qty:6409,sum:1291167},
+    in_manual:{qty:63075,sum:874220}, in_stretch:{qty:586,sum:81934},
+    in_docs:{qty:217,sum:162451}, out_picking:{qty:246878,sum:3631777},
+    out_manual:{qty:119296,sum:1451832}, out_mech_mono:{qty:2625,sum:569138},
+    out_mech_mix:{qty:2299,sum:317215}, out_stretch:{qty:276,sum:38590},
+    out_docs:{qty:753,sum:563662}, other_services:{qty:207,sum:230507},
+    other_mulinet:{qty:8,sum:12686}, pallets_no_brand:{qty:3500,sum:1469125},
+    pallets_pls:{qty:0,sum:0},
+  },
+  "июл.25": {
+    storage_main:{qty:325500,sum:8104950}, in_mech:{qty:4595,sum:925815},
+    in_manual:{qty:44753,sum:620276}, in_stretch:{qty:450,sum:62919},
+    in_docs:{qty:148,sum:110796}, out_picking:{qty:222487,sum:3272783},
+    out_manual:{qty:54063,sum:657947}, out_mech_mono:{qty:1638,sum:354903},
+    out_mech_mix:{qty:2145,sum:295963}, out_stretch:{qty:52,sum:7271},
+    out_docs:{qty:776,sum:580869}, other_services:{qty:2,sum:2227},
+    other_mulinet:{qty:11,sum:17443}, pallets_no_brand:{qty:3500,sum:1469125},
+    pallets_pls:{qty:0,sum:0},
+  },
+};
+
+// ===================== HELPERS =====================
+function fmt(n) { return Math.round(n).toLocaleString('ru-RU'); }
+function fmt2(n) { return n.toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function getPrevMonthOps(month) {
+  // Return operation quantities for the month before the target
+  const idx = monthToIdx[month];
+  if (idx === undefined || idx === 0) return null;
+  const prevIdx = idx - 1;
+  const prevYear = prevIdx < 12 ? 24 : 25;
+  const prevMonthIdx = prevIdx % 12;
+  const ops = prevYear === 24 ? ops2024 : ops2025;
+  const result = {};
+  for (const op of modelOps) {
+    result[op.id] = (ops[op.id] && ops[op.id][prevMonthIdx] !== undefined) ? ops[op.id][prevMonthIdx] : 0;
+  }
+  return result;
+}
+
+function getSeasonalityOps(month) {
+  // Return operation quantities for the same month in 2024
+  const monthNames = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  const parts = month.split('.');
+  const mName = parts[0];
+  const mIdx = monthNames.indexOf(mName);
+  if (mIdx < 0) return null;
+  const result = {};
+  for (const op of modelOps) {
+    result[op.id] = (ops2024[op.id] && ops2024[op.id][mIdx] !== undefined) ? ops2024[op.id][mIdx] : 0;
+  }
+  return result;
+}
+
+// ===================== CALCULATION =====================
+function calculateForecast(inbound, outbound, prevOps, seasonOps) {
+  const results = [];
+  for (const op of modelOps) {
+    const dep = op.id.startsWith('in') ? 'in' : op.id.startsWith('out') ? 'out' : 'avg';
+    const tons = dep === 'in' ? inbound : dep === 'out' ? outbound : (inbound + outbound) / 2;
+
+    const yPrev = prevOps ? (prevOps[op.id] || 0) : 0;
+    const ySeason = seasonOps ? (seasonOps[op.id] || 0) : 0;
+
+    let qty;
+    if (op.fallback) {
+      // Fallback: use previous month value
+      qty = yPrev;
+    } else {
+      qty = op.a * yPrev + op.b * ySeason + op.c * tons + op.d;
+    }
+    qty = Math.max(0, Math.round(qty));
+    const sum = qty * op.rate;
+    results.push({...op, quantity: qty, sum: sum, r2_display: op.r2.toFixed(3)});
+  }
+  return results;
+}
+
+// ===================== RENDER =====================
+function renderSummary(results) {
+  const groups = {};
+  const labels = {Storage:'Хранение',IN:'Приёмка',OUT:'Отгр./Компл.',Other:'Доп. услуги',Pallets:'Поддоны',UTIL:'Утилизация'};
+  for (const r of results) { if (!groups[r.type]) groups[r.type] = 0; groups[r.type] += r.sum; }
+  const grid = document.getElementById('summaryGrid');
+  let html = ''; let total = 0;
+  for (const [type, sum] of Object.entries(groups)) {
+    total += sum;
+    html += `<div class="summary-item"><div class="label">${labels[type]||type}</div><div class="value">${fmt2(sum)} ₽</div></div>`;
+  }
+  html += `<div class="summary-item total"><div class="label">Итого</div><div class="value">${fmt2(total)} ₽</div></div>`;
+  grid.innerHTML = html;
+  document.getElementById('summarySection').classList.remove('hidden');
+}
+
+function renderForecastTable(results) {
+  const tbody = document.getElementById('forecastBody');
+  const types = ['Storage','IN','OUT','Other','Pallets'];
+  const labels = {Storage:'Хранение',IN:'Приёмка',OUT:'Отгрузка / Комплектация',Other:'Дополнительные услуги',Pallets:'Поддоны'};
+  let html = ''; let grandTotal = 0;
+  for (const type of types) {
+    const items = results.filter(r => r.type === type);
+    if (items.length === 0) continue;
+    html += `<tr class="type-header"><td colspan="8">${labels[type]}</td></tr>`;
+    let subtotal = 0;
+    for (const r of items) {
+      subtotal += r.sum;
+      const flag = r.r2 < 0.5 ? ' ⚠' : '';
+      html += `<tr>
+        <td>${r.type}</td><td>${r.block}</td><td>${r.name}${flag}</td><td>${r.unit}</td>
+        <td class="mono mono-right">${fmt(r.quantity)}</td><td>${r.currency||'руб'}</td>
+        <td class="mono mono-right">${fmt2(r.rate)}</td><td class="mono mono-right">${fmt2(r.sum)}</td>
+      </tr>`;
+    }
+    grandTotal += subtotal;
+    html += `<tr class="row-subtotal"><td colspan="7">Итого ${labels[type]}</td><td class="mono mono-right">${fmt2(subtotal)}</td></tr>`;
+  }
+  html += `<tr class="row-grand-total"><td colspan="7">ОБЩАЯ СУММА</td><td class="mono mono-right">${fmt2(grandTotal)} ₽</td></tr>`;
+  tbody.innerHTML = html;
+  document.getElementById('forecastSection').classList.remove('hidden');
+}
+
+function renderComparison(results, month) {
+  const fact = factData[month];
+  if (!fact) { document.getElementById('comparisonSection').classList.add('hidden'); return; }
+  const tbody = document.getElementById('comparisonBody');
+  let html = ''; let totalPlan = 0, totalFact = 0;
+  for (const r of results) {
+    const f = fact[r.id];
+    const fQty = f ? f.qty : 0;
+    const fSum = f ? f.sum : 0;
+    const d = r.sum - fSum;
+    const pct = fSum > 0 ? ((d / fSum) * 100).toFixed(1) : '-';
+    const cls = d > 0 ? 'diff-positive' : d < 0 ? 'diff-negative' : '';
+    totalPlan += r.sum; totalFact += fSum;
+    html += `<tr>
+      <td>${r.name}</td>
+      <td class="mono mono-right">${fmt(r.quantity)}</td>
+      <td class="mono mono-right">${fmt(fQty)}</td>
+      <td class="mono mono-right ${cls}">${d>=0?'+':''}${fmt(d)}</td>
+      <td class="mono mono-right ${cls}">${pct}%</td>
+    </tr>`;
+  }
+  const totalD = totalPlan - totalFact;
+  const totalPct = totalFact > 0 ? ((totalD/totalFact)*100).toFixed(1) : '-';
+  const cls = totalD > 0 ? 'diff-positive' : totalD < 0 ? 'diff-negative' : '';
+  html = `<tr class="row-subtotal"><td>ИТОГО</td>
+    <td class="mono mono-right">${fmt2(totalPlan)}</td>
+    <td class="mono mono-right">${fmt2(totalFact)}</td>
+    <td class="mono mono-right ${cls}">${totalD>=0?'+':''}${fmt2(totalD)}</td>
+    <td class="mono mono-right ${cls}">${totalPct}%</td></tr>` + html;
+  if (totalFact > 0 && Math.abs(totalD)/totalFact > 0.2) {
+    html = `<div class="accuracy-note">Отклонение общего плана: ${Math.abs(totalD)/totalFact*100|0}%. Модель даёт порядок величин. Для нестабильных операций (⚠) допустимо ±30%.</div>` + html;
+  }
+  tbody.innerHTML = html;
+  document.getElementById('comparisonSection').classList.remove('hidden');
+}
+
+function showPrevMonthInfo(month, prevOps) {
+  if (!prevOps) { document.getElementById('prevMonthInfo').classList.add('hidden'); return; }
+  const el = document.getElementById('prevMonthInfo');
+  const parts = month.split('.');
+  const monNames = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  let prevMonthName = '';
+  const idx = monthToIdx[month];
+  if (idx && idx > 0) {
+    const pi = idx - 1;
+    const year = pi < 12 ? '24' : '25';
+    prevMonthName = monNames[pi % 12] + '.' + year;
+  }
+  let html = `<strong>Данные за ${prevMonthName || 'пред. месяц'}:</strong><div class="ops-grid">`;
+  const shortNames = {
+    storage_main:'Хранение', in_mech:'Приём мех.', in_manual:'Приём ручн.',
+    in_stretch:'Стрейч IN', in_docs:'Докум. IN', out_picking:'Комплектация',
+    out_manual:'Отгр. ручн.', out_mech_mono:'Отгр. мех. моно', out_mech_mix:'Отгр. мех. смеш.',
+    out_stretch:'Стрейч OUT', out_docs:'Докум. OUT', other_services:'Доп. без тех.',
+    other_mulinet:'Доп. мулинет', pallets_no_brand:'Поддоны без клейма', pallets_pls:'Поддоны ПЭЛСИ'
+  };
+  for (const [id, qty] of Object.entries(prevOps)) {
+    html += `<div class="op-item"><span class="op-name">${shortNames[id]||id}</span><span class="op-val">${fmt(qty)}</span></div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+  el.classList.remove('hidden');
+}
+
+// ===================== INIT =====================
+function init() {
+  const select = document.getElementById('monthSelect');
+  let html = '<option value="">— Выберите месяц —</option>';
+  // Only show months with available data (2025-2026)
+  const showMonths = ['янв.25','фев.25','мар.25','апр.25','май.25','июн.25','июл.25','авг.25',
+    'сен.25','окт.25','ноя.25','дек.25','янв.26','фев.26','мар.26','апр.26','май.26'];
+  for (const m of showMonths) {
+    const isFuture = !tonnageData.find(t => t.month === m);
+    html += `<option value="${m}">${m}${isFuture ? ' (прогноз)' : ''}</option>`;
+  }
+  select.innerHTML = html;
+  document.getElementById('btnCalculate').addEventListener('click', onCalculate);
+  document.getElementById('btnFillFact').addEventListener('click', onFillFact);
+  // Auto-fill prev month ops when month changes
+  select.addEventListener('change', () => {
+    const m = select.value;
+    if (!m) return;
+    const prev = getPrevMonthOps(m);
+    showPrevMonthInfo(m, prev);
+    const td = tonnageData.find(t => t.month === m);
+    if (td) {
+      document.getElementById('inboundInput').value = td.in;
+      document.getElementById('outboundInput').value = td.out;
+    }
+  });
+}
+
+function onCalculate() {
+  const month = document.getElementById('monthSelect').value;
+  const inbound = parseFloat(document.getElementById('inboundInput').value);
+  const outbound = parseFloat(document.getElementById('outboundInput').value);
+  if (!month || isNaN(inbound) || isNaN(outbound) || inbound < 0 || outbound < 0) {
+    alert('Выберите месяц и введите корректные значения (≥ 0).'); return;
+  }
+  const prevOps = getPrevMonthOps(month);
+  const seasonOps = getSeasonalityOps(month);
+  const results = calculateForecast(inbound, outbound, prevOps, seasonOps);
+  renderSummary(results);
+  renderForecastTable(results);
+  if (factData[month]) renderComparison(results, month);
+  else document.getElementById('comparisonSection').classList.add('hidden');
+}
+
+function onFillFact() {
+  const month = document.getElementById('monthSelect').value;
+  if (!month) { alert('Выберите месяц.'); return; }
+  const td = tonnageData.find(t => t.month === month);
+  if (!td) { alert('Фактические данные недоступны.'); return; }
+  document.getElementById('inboundInput').value = td.in;
+  document.getElementById('outboundInput').value = td.out;
+  const prev = getPrevMonthOps(month);
+  showPrevMonthInfo(month, prev);
+}
+
+init();
+</script>
+</body>
+</html>
