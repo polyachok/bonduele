@@ -1,0 +1,60 @@
+{
+  "target_month": "202604",
+  "forecast_input_tonnage": 3199.4,
+  "forecast_output_tonnage": 3351.8,
+  "total_rub": 11946586,
+  "operations": {
+    "Документы": {
+      "forecast_rub": 457995,
+      "method": "регрессия"
+    },
+    "Доп. услуги": {
+      "forecast_rub": 16970,
+      "method": "медиана за 12 мес"
+    },
+    "Комплектация": {
+      "forecast_rub": 2002153,
+      "method": "регрессия"
+    },
+    "Отгрузка": {
+      "forecast_rub": 1085162,
+      "method": "регрессия"
+    },
+    "Переборка": {
+      "forecast_rub": 64468,
+      "method": "регрессия"
+    },
+    "Поддоны": {
+      "forecast_rub": 1190652,
+      "method": "регрессия"
+    },
+    "Приемка": {
+      "forecast_rub": 1352080,
+      "method": "регрессия"
+    },
+    "Стикерование продукции": {
+      "forecast_rub": 2915,
+      "method": "регрессия"
+    },
+    "Стикеровка": {
+      "forecast_rub": 2979,
+      "method": "регрессия"
+    },
+    "Термоупаковка": {
+      "forecast_rub": 0,
+      "method": "медиана за 12 мес"
+    },
+    "Упаковка": {
+      "forecast_rub": 91072,
+      "method": "регрессия"
+    },
+    "Утилизация": {
+      "forecast_rub": 0,
+      "method": "медиана за 12 мес"
+    },
+    "Хранение": {
+      "forecast_rub": 5680140,
+      "method": "регрессия"
+    }
+  }
+}
